@@ -23,13 +23,13 @@ import { Textarea } from '@/components/ui/textarea';
 
 const SLUG = 'buchungsanfrage';
 
-const STEPS = [
-  { label: tx('Zeitraum') },
-  { label: tx('Kontaktdaten') },
-  { label: tx('Zusammenfassung') },
-];
+interface BelegungRecord {
+  anreise: string;
+  abreise: string;
+}
 
-const ZIMMERTYP_OPTIONS = [
+export default function Buchungsanfrage() {
+  const ZIMMERTYP_OPTIONS = [
   { key: 'einzelzimmer', label: tx('Einzelzimmer') },
   { key: 'doppelzimmer', label: tx('Doppelzimmer') },
   { key: 'familienzimmer', label: tx('Familienzimmer') },
@@ -37,12 +37,12 @@ const ZIMMERTYP_OPTIONS = [
   { key: 'keine_praeferenz', label: tx('Keine Präferenz') },
 ];
 
-interface BelegungRecord {
-  anreise: string;
-  abreise: string;
-}
+  const STEPS = [
+  { label: tx('Zeitraum') },
+  { label: tx('Kontaktdaten') },
+  { label: tx('Zusammenfassung') },
+];
 
-export default function Buchungsanfrage() {
   const [cfg, setCfg] = useState<PublicPagesConfig | null>(null);
   const [page, setPage] = useState<PublicPageConfig | null>(null);
   const [loading, setLoading] = useState(true);

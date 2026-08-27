@@ -33,5 +33,6 @@ export interface OccupancyRule {
 
 export const OCCUPANCY: Partial<Record<EntityKey, OccupancyRule>> = {
   // <custom:occupancy>
+  buchungsverwaltung: { from: 'anreise', to: 'abreise', resource: 'zimmer', statusField: 'buchungsstatus', freeKeys: ['storniert'] },
   // </custom:occupancy>
 };
