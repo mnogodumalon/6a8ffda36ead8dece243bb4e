@@ -1,0 +1,28 @@
+{
+  "entities": {
+    "Gästeverwaltung": {
+      "placeholders_set": 9,
+      "defaults_keys": [],
+      "computed_keys": [],
+      "reason": "Reine Stammdatenverwaltung — keine Number-Felder außer Adressangaben, keine applookup-Ketten, keine Berechnung möglich. Nur Kontaktdaten und Notizen."
+    },
+    "Zimmerverwaltung": {
+      "placeholders_set": 6,
+      "defaults_keys": ["zimmertyp", "max_personen"],
+      "computed_keys": [],
+      "reason": "Stammdatenverwaltung für Zimmer-Inventar. Number-Felder (max_personen, preis_pro_nacht) sind Attribute ohne Beziehung — keine Berechnung möglich. Defaults: Typ zu Doppelzimmer, Kapazität zu 2."
+    },
+    "Buchungsverwaltung": {
+      "placeholders_set": 8,
+      "defaults_keys": ["anreise", "abreise", "buchungsstatus", "anzahl_personen"],
+      "computed_keys": ["_buchung_nächte", "gesamtkosten"],
+      "reason": "Aufenthalts-Entity mit Datumspaar (anreise/abreise). Berechnet: Nächte via dateDiff (virtueller Key für Aggregat-Hinweis), Gesamtkosten = Nächte × Tagespreis aus applookup(zimmer). Defaults: Anreise=heute, Abreise=+3 Tage, Status=ausstehend."
+    },
+    "Buchungsanfragen": {
+      "placeholders_set": 9,
+      "defaults_keys": ["anfrage_personen", "anfrage_zimmertyp"],
+      "computed_keys": ["_anfrage_nächte"],
+      "reason": "Anfrage-Entity für potenzielle Gäste (noch kein Gast in DB). Datumspaar (anfrage_anreise/anfrage_abreise). Berechnet: Nächte via dateDiff (virtueller Key). Keine Applookups/Preise (Gast existiert nicht). Defaults: Personenanzahl=1, Zimmertyp=keine Präferenz."
+    }
+  }
+}

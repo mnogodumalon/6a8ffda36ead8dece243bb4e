@@ -1,0 +1,43 @@
+{
+  "GaesteverwaltungDialog.tsx": {
+    "vorname":      "z. B. Max",
+    "nachname":     "z. B. Mustermann",
+    "email":        "z. B. max@example.com",
+    "strasse":      "z. B. Hauptstraße",
+    "hausnummer":   "z. B. 42",
+    "plz":          "z. B. 10115",
+    "ort":          "z. B. Berlin",
+    "telefon":      "z. B. +49 30 123456",
+    "notizen":      "Besonderheiten, Allergien, Wünsche..."
+  },
+  "ZimmerverwaltungDialog.tsx": {
+    "zimmernummer":    "z. B. Z-101",
+    "bezeichnung":     "z. B. Ruheraum Ost",
+    "zimmertyp":       "Wähle einen Zimmertyp",
+    "max_personen":    "z. B. 2",
+    "preis_pro_nacht": "z. B. 85,00",
+    "beschreibung":    "Ausstattung, Besonderheiten, Blick..."
+  },
+  "BuchungsverwaltungDialog.tsx": {
+    "gast":           "Welcher Gast?",
+    "zimmer":         "Welches Zimmer?",
+    "anreise":        "Wann kommt der Gast an?",
+    "abreise":        "Wann reist der Gast ab?",
+    "anzahl_personen": "z. B. 2",
+    "buchungsstatus": "z. B. Bestätigt",
+    "anreise_heute":  "Reist der Gast heute an?",
+    "abreise_heute":  "Reist der Gast heute ab?",
+    "buchungsnotizen": "Spezielle Wünsche, Besonderheiten..."
+  },
+  "BuchungsanfragenDialog.tsx": {
+    "anfrage_vorname":     "z. B. Anna",
+    "anfrage_nachname":    "z. B. Schmidt",
+    "anfrage_email":       "z. B. anna@example.com",
+    "anfrage_telefon":     "z. B. +49 30 987654",
+    "anfrage_personen":    "z. B. 3",
+    "anfrage_anreise":     "Wann möchte der Gast anreisen?",
+    "anfrage_abreise":     "Wann möchte der Gast abreisen?",
+    "anfrage_zimmertyp":   "z. B. Doppelzimmer, Familienzimmer",
+    "anfrage_nachricht":   "Besondere Wünsche, Anliegen, Fragen..."
+  }
+}

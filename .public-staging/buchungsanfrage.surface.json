@@ -1,0 +1,31 @@
+{
+  "slug": "buchungsanfrage",
+  "component": "Buchungsanfrage",
+  "title": "Buchungsanfrage",
+  "endpoints": [
+    {
+      "entity": "buchungsverwaltung",
+      "op": "list",
+      "fields": ["anreise", "abreise", "buchungsstatus"],
+      "scope": "r.v_buchungsstatus != 'storniert'",
+      "scope_description": "zeigt nur Buchungen, die nicht storniert sind (zur Anzeige der Belegung)",
+      "max_records": 500
+    },
+    {
+      "entity": "buchungsanfragen",
+      "op": "create",
+      "fields": [
+        "anfrage_vorname",
+        "anfrage_nachname",
+        "anfrage_email",
+        "anfrage_telefon",
+        "anfrage_personen",
+        "anfrage_anreise",
+        "anfrage_abreise",
+        "anfrage_zimmertyp",
+        "anfrage_nachricht"
+      ],
+      "preset_fields": {}
+    }
+  ]
+}

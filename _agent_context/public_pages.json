@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "pages": [
+    {
+      "slug": "buchungsanfrage",
+      "type": "custom",
+      "entity": "buchungsanfragen",
+      "title": "Buchungsanfrage",
+      "published": true,
+      "fields": [
+        "anfrage_vorname",
+        "anfrage_nachname",
+        "anfrage_email",
+        "anfrage_telefon",
+        "anfrage_personen",
+        "anfrage_anreise",
+        "anfrage_abreise",
+        "anfrage_zimmertyp",
+        "anfrage_nachricht"
+      ]
+    }
+  ]
+}
