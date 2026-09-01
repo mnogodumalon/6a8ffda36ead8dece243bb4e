@@ -286,7 +286,7 @@ export function GaesteverwaltungDialog({ open, onClose, onSubmit, defaultValues,
         <Label htmlFor="vorname">{fieldLabel('gaesteverwaltung', 'vorname')} <span className="text-destructive" aria-hidden="true">*</span></Label>
         <Input
           id="vorname"
-          placeholder="z. B. Max"
+          placeholder=""
           value={fields.vorname ?? ''}
           onChange={e => setFields(f => ({ ...f, vorname: e.target.value }))}
           required
@@ -301,7 +301,7 @@ export function GaesteverwaltungDialog({ open, onClose, onSubmit, defaultValues,
         <Label htmlFor="nachname">{fieldLabel('gaesteverwaltung', 'nachname')} <span className="text-destructive" aria-hidden="true">*</span></Label>
         <Input
           id="nachname"
-          placeholder="z. B. Mustermann"
+          placeholder=""
           value={fields.nachname ?? ''}
           onChange={e => setFields(f => ({ ...f, nachname: e.target.value }))}
           required
@@ -317,7 +317,7 @@ export function GaesteverwaltungDialog({ open, onClose, onSubmit, defaultValues,
         <Input
           id="email"
           type="email"
-          placeholder="z. B. max@example.com"
+          placeholder=""
           value={fields.email ?? ''}
           onChange={e => setFields(f => ({ ...f, email: e.target.value }))}
         />
@@ -338,7 +338,7 @@ export function GaesteverwaltungDialog({ open, onClose, onSubmit, defaultValues,
         <Label htmlFor="strasse">{fieldLabel('gaesteverwaltung', 'strasse')}</Label>
         <Input
           id="strasse"
-          placeholder="z. B. Hauptstraße"
+          placeholder=""
           value={fields.strasse ?? ''}
           onChange={e => setFields(f => ({ ...f, strasse: e.target.value }))}
         />
@@ -349,7 +349,7 @@ export function GaesteverwaltungDialog({ open, onClose, onSubmit, defaultValues,
         <Label htmlFor="hausnummer">{fieldLabel('gaesteverwaltung', 'hausnummer')}</Label>
         <Input
           id="hausnummer"
-          placeholder="z. B. 42"
+          placeholder=""
           value={fields.hausnummer ?? ''}
           onChange={e => setFields(f => ({ ...f, hausnummer: e.target.value }))}
         />
@@ -360,7 +360,7 @@ export function GaesteverwaltungDialog({ open, onClose, onSubmit, defaultValues,
         <Label htmlFor="plz">{fieldLabel('gaesteverwaltung', 'plz')}</Label>
         <Input
           id="plz"
-          placeholder="z. B. 10115"
+          placeholder=""
           value={fields.plz ?? ''}
           onChange={e => setFields(f => ({ ...f, plz: e.target.value }))}
         />
@@ -371,7 +371,7 @@ export function GaesteverwaltungDialog({ open, onClose, onSubmit, defaultValues,
         <Label htmlFor="ort">{fieldLabel('gaesteverwaltung', 'ort')}</Label>
         <Input
           id="ort"
-          placeholder="z. B. Berlin"
+          placeholder=""
           value={fields.ort ?? ''}
           onChange={e => setFields(f => ({ ...f, ort: e.target.value }))}
         />
@@ -382,7 +382,7 @@ export function GaesteverwaltungDialog({ open, onClose, onSubmit, defaultValues,
         <Label htmlFor="notizen">{fieldLabel('gaesteverwaltung', 'notizen')}</Label>
         <Textarea
           id="notizen"
-          placeholder="Besonderheiten, Allergien, Wünsche..."
+          placeholder=""
           value={fields.notizen ?? ''}
           onChange={e => setFields(f => ({ ...f, notizen: e.target.value }))}
           rows={3}

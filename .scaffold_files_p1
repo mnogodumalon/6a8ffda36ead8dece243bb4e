@@ -290,6 +290,38 @@ async function parseErrorBody(response: Response): Promise<{ message: string; ra
 export interface CallApiOptions {
   /** Skip errorbus dispatch for expected failures (e.g. optional-param 404s). */
   silent?: boolean;
+  /** Abort the request (a keystroke replacing the previous search). */
+  signal?: AbortSignal;
+}
+
+/** Query options of GET /apps/{id}/records — filter/orderby are vSQL (see the journey layer's
+ *  buildSearchFilter; never concatenate user input into them yourself). */
+export interface RecordQuery {
+  filter?: string;
+  orderby?: string[];
+  limit?: number;
+  offset?: number;
+  /** Field projection (`field=` repeated). The record's `fields` then holds ONLY these keys. */
+  fields?: string[];
+  signal?: AbortSignal;
+}
+export function recordQueryString(q: RecordQuery): string {
+  const p = new URLSearchParams();
+  if (q.filter) p.set('filter', q.filter);
+  for (const o of q.orderby ?? []) p.append('orderby', o);
+  for (const f of q.fields ?? []) p.append('field', f);
+  if (q.limit !== undefined) p.set('limit', String(Math.max(1, Math.floor(q.limit))));
+  if (q.offset !== undefined) p.set('offset', String(Math.max(0, Math.floor(q.offset))));
+  const s = p.toString();
+  return s ? `?${s}` : '';
+}
+/** `[[n]]` from aggregate_records?value=count() -> n; `[]` -> 0; anything else -> 0 (never NaN). */
+export function parseAggregateCount(data: unknown): number {
+  if (!Array.isArray(data)) return 0;
+  if (data.length === 0) return 0;
+  const first = data[0];
+  const n = Array.isArray(first) ? Number(first[0]) : Number(first);
+  return Number.isFinite(n) ? n : 0;
 }
 
 /** What the create and update helpers resolve to. Same `record_id`
@@ -312,9 +344,13 @@ async function callApi(method: string, endpoint: string, data?: any, options?: C
       method,
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',  // Nutze Session Cookies für Auth
+      signal: options?.signal,
       body: data ? JSON.stringify(data) : undefined
     });
   } catch (netErr) {
+    // A search the user typed past is cancelled, not broken — it must not
+    // raise an error toast on its way out.
+    if (netErr instanceof Error && netErr.name === 'AbortError') throw netErr;
     const message = netErr instanceof Error ? netErr.message : String(netErr);
     if (!silent) {
       window.dispatchEvent(new CustomEvent('errorbus:emit', { detail: {
@@ -616,6 +652,18 @@ export class LivingAppsService {
     })) as Gaesteverwaltung[];
     return hydrateRecords(records, 'gaesteverwaltung');
   }
+  static async queryGaesteverwaltung(q: RecordQuery = {}): Promise<Gaesteverwaltung[]> {
+    const data = await callApi('GET', `/apps/${APP_IDS.GAESTEVERWALTUNG}/records${recordQueryString(q)}`, undefined, { signal: q.signal });
+    const records = Object.entries(data).map(([id, rec]: [string, any]) => ({
+      record_id: id, ...rec,
+      createdat: rec.created_at ?? '', updatedat: rec.updated_at ?? null,
+    })) as Gaesteverwaltung[];
+    return hydrateRecords(records, 'gaesteverwaltung');
+  }
+  static async countGaesteverwaltung(filter?: string, signal?: AbortSignal): Promise<number> {
+    const data = await callApi('GET', `/apps/${APP_IDS.GAESTEVERWALTUNG}/aggregate_records${recordQueryString({ filter })}${filter ? '&' : '?'}value=count()`, undefined, { signal, silent: true });
+    return parseAggregateCount(data);
+  }
   static async getGaesteverwaltungEntry(id: string): Promise<Gaesteverwaltung | undefined> {
     const data = await callApi('GET', `/apps/${APP_IDS.GAESTEVERWALTUNG}/records/${id}`);
     const record = { record_id: data.id, ...data, createdat: data.created_at ?? '', updatedat: data.updated_at ?? null } as Gaesteverwaltung;
@@ -641,6 +689,18 @@ export class LivingAppsService {
       createdat: rec.created_at ?? '', updatedat: rec.updated_at ?? null,
     })) as Zimmerverwaltung[];
     return hydrateRecords(records, 'zimmerverwaltung');
+  }
+  static async queryZimmerverwaltung(q: RecordQuery = {}): Promise<Zimmerverwaltung[]> {
+    const data = await callApi('GET', `/apps/${APP_IDS.ZIMMERVERWALTUNG}/records${recordQueryString(q)}`, undefined, { signal: q.signal });
+    const records = Object.entries(data).map(([id, rec]: [string, any]) => ({
+      record_id: id, ...rec,
+      createdat: rec.created_at ?? '', updatedat: rec.updated_at ?? null,
+    })) as Zimmerverwaltung[];
+    return hydrateRecords(records, 'zimmerverwaltung');
+  }
+  static async countZimmerverwaltung(filter?: string, signal?: AbortSignal): Promise<number> {
+    const data = await callApi('GET', `/apps/${APP_IDS.ZIMMERVERWALTUNG}/aggregate_records${recordQueryString({ filter })}${filter ? '&' : '?'}value=count()`, undefined, { signal, silent: true });
+    return parseAggregateCount(data);
   }
   static async getZimmerverwaltungEntry(id: string): Promise<Zimmerverwaltung | undefined> {
     const data = await callApi('GET', `/apps/${APP_IDS.ZIMMERVERWALTUNG}/records/${id}`);
@@ -668,6 +728,18 @@ export class LivingAppsService {
     })) as Buchungsverwaltung[];
     return hydrateRecords(records, 'buchungsverwaltung');
   }
+  static async queryBuchungsverwaltung(q: RecordQuery = {}): Promise<Buchungsverwaltung[]> {
+    const data = await callApi('GET', `/apps/${APP_IDS.BUCHUNGSVERWALTUNG}/records${recordQueryString(q)}`, undefined, { signal: q.signal });
+    const records = Object.entries(data).map(([id, rec]: [string, any]) => ({
+      record_id: id, ...rec,
+      createdat: rec.created_at ?? '', updatedat: rec.updated_at ?? null,
+    })) as Buchungsverwaltung[];
+    return hydrateRecords(records, 'buchungsverwaltung');
+  }
+  static async countBuchungsverwaltung(filter?: string, signal?: AbortSignal): Promise<number> {
+    const data = await callApi('GET', `/apps/${APP_IDS.BUCHUNGSVERWALTUNG}/aggregate_records${recordQueryString({ filter })}${filter ? '&' : '?'}value=count()`, undefined, { signal, silent: true });
+    return parseAggregateCount(data);
+  }
   static async getBuchungsverwaltungEntry(id: string): Promise<Buchungsverwaltung | undefined> {
     const data = await callApi('GET', `/apps/${APP_IDS.BUCHUNGSVERWALTUNG}/records/${id}`);
     const record = { record_id: data.id, ...data, createdat: data.created_at ?? '', updatedat: data.updated_at ?? null } as Buchungsverwaltung;
@@ -693,6 +765,18 @@ export class LivingAppsService {
       createdat: rec.created_at ?? '', updatedat: rec.updated_at ?? null,
     })) as Buchungsanfragen[];
     return hydrateRecords(records, 'buchungsanfragen');
+  }
+  static async queryBuchungsanfragen(q: RecordQuery = {}): Promise<Buchungsanfragen[]> {
+    const data = await callApi('GET', `/apps/${APP_IDS.BUCHUNGSANFRAGEN}/records${recordQueryString(q)}`, undefined, { signal: q.signal });
+    const records = Object.entries(data).map(([id, rec]: [string, any]) => ({
+      record_id: id, ...rec,
+      createdat: rec.created_at ?? '', updatedat: rec.updated_at ?? null,
+    })) as Buchungsanfragen[];
+    return hydrateRecords(records, 'buchungsanfragen');
+  }
+  static async countBuchungsanfragen(filter?: string, signal?: AbortSignal): Promise<number> {
+    const data = await callApi('GET', `/apps/${APP_IDS.BUCHUNGSANFRAGEN}/aggregate_records${recordQueryString({ filter })}${filter ? '&' : '?'}value=count()`, undefined, { signal, silent: true });
+    return parseAggregateCount(data);
   }
   static async getBuchungsanfragenEntry(id: string): Promise<Buchungsanfragen | undefined> {
     const data = await callApi('GET', `/apps/${APP_IDS.BUCHUNGSANFRAGEN}/records/${id}`);
@@ -720,18 +804,31 @@ import '@/lib/sentry';
 import '@/lib/stale-bundle';
 import { Fragment, lazy, Suspense, useEffect, useState } from 'react';
 import { HashRouter, Routes, Route, useLocation } from 'react-router-dom';
-import { locale, onLocaleChange, syncProfileLocale } from '@/i18n';
+import { locale, onLocaleChange, syncProfileLocale, t } from '@/i18n';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { ErrorBusProvider } from '@/components/ErrorBus';
 import { Layout } from '@/components/Layout';
 import DashboardReady from '@/pages/DashboardReady';
 import PublicPagesAdmin from '@/pages/PublicPagesAdmin';
 // <custom:imports>
+const IntentNeueBuchungPage = lazy(() => import('@/pages/intents/NeueBuchungPage'));
+import { DashboardSkeleton } from '@/components/DashboardStates';
 // </custom:imports>
 
 // Lazy: public pages live outside <Layout> and only load on /#/public/:slug —
 // dashboard users never pay for them, anonymous visitors skip the dashboard.
 const PublicPage = lazy(() => import('@/pages/public/PublicPage'));
+
+function RouteNotFound() {
+  const { pathname } = useLocation();
+  return (
+    <div className="max-w-xl mx-auto mt-16 rounded-[27px] bg-card shadow-lg p-8 space-y-3" role="alert">
+      <h1 className="text-xl font-semibold tracking-tight">{t('nf_title')}</h1>
+      <p className="text-sm text-muted-foreground break-all">{t('nf_message', { path: pathname })}</p>
+      <a href="#/" className="inline-flex text-sm font-medium text-primary hover:underline">{t('nf_back')}</a>
+    </div>
+  );
+}
 
 // Language switch = full remount below the router: every t()/label lookup
 // re-evaluates, the la-* widgets re-read <html lang>. Sits inside HashRouter
@@ -782,7 +879,11 @@ export default function App() {
                 <Route index element={<DashboardReady />} />
                 <Route path="verwaltung/oeffentliche-seiten" element={<PublicPagesAdmin />} />
                 {/* <custom:routes> */}
+                <Route path="intents/neue-buchung" element={<Suspense fallback={<DashboardSkeleton />}><IntentNeueBuchungPage /></Suspense>} />
                 {/* </custom:routes> */}
+                {/* An unknown hash (a bookmark from before a rebuild renamed the
+                    flows, a mistyped link) must not be a blank page. */}
+                <Route path="*" element={<RouteNotFound />} />
               </Route>
             </Routes>
             </LocaleGate>
@@ -981,189 +1082,4 @@ export function Layout() {
   );
 }
 
-```
-
-## src/hooks/useDashboardData.ts
-```
-import { useState, useEffect, useMemo, useCallback } from 'react';
-import type { Gaesteverwaltung, Zimmerverwaltung, Buchungsverwaltung, Buchungsanfragen } from '@/types/app';
-import { LivingAppsService } from '@/services/livingAppsService';
-import { t } from '@/i18n';
-
-/** Dashboard data + the OPTIMISTIC-WRITE API.
- *
- *  The per-entity setters (`set<Entity>`) are exported for exactly one job:
- *  optimistic updates on drag writes (onEventDrop / onEventResize /
- *  onCardMove). Call the setter FIRST — the bar/card lands instantly — then
- *  fire the PATCH in the background and call `fetchAll()` ONLY in the catch.
- *  Never await the PATCH before updating state (the UI freezes for the full
- *  round-trip on every drag) and never refetch after a successful write.
- *  There is no other mechanism (no `__optimistic`, no `mutate`).
- */
-export function useDashboardData() {
-  const [gaesteverwaltung, setGaesteverwaltung] = useState<Gaesteverwaltung[]>([]);
-  const [zimmerverwaltung, setZimmerverwaltung] = useState<Zimmerverwaltung[]>([]);
-  const [buchungsverwaltung, setBuchungsverwaltung] = useState<Buchungsverwaltung[]>([]);
-  const [buchungsanfragen, setBuchungsanfragen] = useState<Buchungsanfragen[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
-
-  const fetchAll = useCallback(async () => {
-    setError(null);
-    try {
-      const [gaesteverwaltungData, zimmerverwaltungData, buchungsverwaltungData, buchungsanfragenData] = await Promise.all([
-        LivingAppsService.getGaesteverwaltung(),
-        LivingAppsService.getZimmerverwaltung(),
-        LivingAppsService.getBuchungsverwaltung(),
-        LivingAppsService.getBuchungsanfragen(),
-      ]);
-      setGaesteverwaltung(gaesteverwaltungData);
-      setZimmerverwaltung(zimmerverwaltungData);
-      setBuchungsverwaltung(buchungsverwaltungData);
-      setBuchungsanfragen(buchungsanfragenData);
-    } catch (err) {
-      setError(err instanceof Error ? err : new Error(t('data_load_failed')));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { fetchAll(); }, [fetchAll]);
-
-  // Silent background refresh (no loading state change → no flicker)
-  useEffect(() => {
-    async function silentRefresh() {
-      try {
-        const [gaesteverwaltungData, zimmerverwaltungData, buchungsverwaltungData, buchungsanfragenData] = await Promise.all([
-          LivingAppsService.getGaesteverwaltung(),
-          LivingAppsService.getZimmerverwaltung(),
-          LivingAppsService.getBuchungsverwaltung(),
-          LivingAppsService.getBuchungsanfragen(),
-        ]);
-        setGaesteverwaltung(gaesteverwaltungData);
-        setZimmerverwaltung(zimmerverwaltungData);
-        setBuchungsverwaltung(buchungsverwaltungData);
-        setBuchungsanfragen(buchungsanfragenData);
-      } catch {
-        // silently ignore — stale data is better than no data
-      }
-    }
-    function handleRefresh() { void silentRefresh(); }
-    // assistant:data-changed comes from the assistant (<la-klar-assistant>)
-    // after every mutation. The element additionally fires the legacy
-    // dashboard-refresh event for OLD deployed bundles — do NOT subscribe to
-    // both here, or every mutation fetches twice.
-    window.addEventListener('assistant:data-changed', handleRefresh);
-    return () => window.removeEventListener('assistant:data-changed', handleRefresh);
-  }, []);
-
-  const gaesteverwaltungMap = useMemo(() => {
-    const m = new Map<string, Gaesteverwaltung>();
-    gaesteverwaltung.forEach(r => m.set(r.record_id, r));
-    return m;
-  }, [gaesteverwaltung]);
-
-  const zimmerverwaltungMap = useMemo(() => {
-    const m = new Map<string, Zimmerverwaltung>();
-    zimmerverwaltung.forEach(r => m.set(r.record_id, r));
-    return m;
-  }, [zimmerverwaltung]);
-
-  return { gaesteverwaltung, setGaesteverwaltung, zimmerverwaltung, setZimmerverwaltung, buchungsverwaltung, setBuchungsverwaltung, buchungsanfragen, setBuchungsanfragen, loading, error, fetchAll, gaesteverwaltungMap, zimmerverwaltungMap };
-}
-
-/** The hook's return — the `data` prop of DashboardOverview in the Ready-Wrapper form. */
-export type DashboardData = ReturnType<typeof useDashboardData>;
-```
-
-## src/lib/enrich.ts
-```
-import type { EnrichedBuchungsverwaltung } from '@/types/enriched';
-import type { Buchungsverwaltung, Gaesteverwaltung, Zimmerverwaltung } from '@/types/app';
-import { extractRecordId } from '@/services/livingAppsService';
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function resolveDisplay(url: unknown, map: Map<string, any>, ...fields: string[]): string {
-  if (!url) return '';
-  const id = extractRecordId(url);
-  if (!id) return '';
-  const r = map.get(id);
-  if (!r) return '';
-  return fields.map(f => String(r.fields[f] ?? '')).join(' ').trim();
-}
-
-interface BuchungsverwaltungMaps {
-  gaesteverwaltungMap: Map<string, Gaesteverwaltung>;
-  zimmerverwaltungMap: Map<string, Zimmerverwaltung>;
-}
-
-export function enrichBuchungsverwaltung(
-  buchungsverwaltung: Buchungsverwaltung[],
-  maps: BuchungsverwaltungMaps
-): EnrichedBuchungsverwaltung[] {
-  return buchungsverwaltung.map(r => ({
-    ...r,
-    gastName: resolveDisplay(r.fields.gast, maps.gaesteverwaltungMap, 'vorname', 'nachname'),
-    zimmerName: resolveDisplay(r.fields.zimmer, maps.zimmerverwaltungMap, 'zimmernummer'),
-  }));
-}
-
-```
-
-## src/lib/formatters.ts
-```
-import { format, parseISO } from 'date-fns';
-import { CURRENCY, dateFnsLocale, dateFormat, dateTimeFormat, localeTag } from '@/i18n';
-
-// Pattern, month/weekday names and number grouping all follow the ACTIVE
-// locale — read inside the functions, never hoisted, so a language switch
-// takes effect without a rebuild. The currency itself is a property of the
-// data and stays fixed at the build-time choice (CURRENCY).
-export function formatDate(s: string | undefined) {
-  if (!s) return '—';
-  try { return format(parseISO(s), dateFormat(), { locale: dateFnsLocale() }); } catch { return s; }
-}
-
-export function formatDateTime(s: string | undefined) {
-  if (!s) return '—';
-  try { return format(parseISO(s), dateTimeFormat(), { locale: dateFnsLocale() }); } catch { return s; }
-}
-
-export function formatCurrency(v: number | undefined) {
-  if (v == null) return '—';
-  return new Intl.NumberFormat(localeTag(), { style: 'currency', currency: CURRENCY }).format(v);
-}
-
-/** Extract display label from lookup/select or lookup/radio API response */
-export function displayLookup(val: unknown, options?: {key: string, label: string}[]): string {
-  if (val == null) return '—';
-  if (typeof val === 'object' && val !== null && 'label' in val) return String((val as Record<string, unknown>).label);
-  if (options && typeof val === 'string') { const m = options.find(o => o.key === val); if (m) return m.label; }
-  return String(val);
-}
-
-/** Extract labels from multiplelookup/checkbox API response */
-export function displayMultiLookup(val: unknown, options?: {key: string, label: string}[]): string {
-  if (val == null) return '—';
-  if (Array.isArray(val)) return val.map(v => {
-    if (typeof v === 'object' && v !== null && 'label' in v) return String((v as Record<string, unknown>).label);
-    if (options && typeof v === 'string') { const m = options.find(o => o.key === v); if (m) return m.label; }
-    return String(v);
-  }).join(', ') || '—';
-  return displayLookup(val, options);
-}
-
-/** Extract key from lookup value (handles both {key,label} objects and plain strings) */
-export function lookupKey(val: unknown): string | undefined {
-  if (val == null) return undefined;
-  if (typeof val === 'object' && val !== null && 'key' in val) return String((val as Record<string, unknown>).key);
-  if (typeof val === 'string') return val;
-  return undefined;
-}
-
-/** Extract keys from multiplelookup value */
-export function lookupKeys(val: unknown): string[] {
-  if (!Array.isArray(val)) return [];
-  return val.map(v => typeof v === 'object' && v !== null && 'key' in v ? String((v as Record<string, unknown>).key) : String(v));
-}
 ```

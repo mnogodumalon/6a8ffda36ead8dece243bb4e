@@ -309,7 +309,7 @@ export function BuchungsanfragenDialog({ open, onClose, onSubmit, defaultValues,
         <Label htmlFor="anfrage_vorname">{fieldLabel('buchungsanfragen', 'anfrage_vorname')} <span className="text-destructive" aria-hidden="true">*</span></Label>
         <Input
           id="anfrage_vorname"
-          placeholder="z. B. Anna"
+          placeholder=""
           value={fields.anfrage_vorname ?? ''}
           onChange={e => setFields(f => ({ ...f, anfrage_vorname: e.target.value }))}
           required
@@ -324,7 +324,7 @@ export function BuchungsanfragenDialog({ open, onClose, onSubmit, defaultValues,
         <Label htmlFor="anfrage_nachname">{fieldLabel('buchungsanfragen', 'anfrage_nachname')} <span className="text-destructive" aria-hidden="true">*</span></Label>
         <Input
           id="anfrage_nachname"
-          placeholder="z. B. Schmidt"
+          placeholder=""
           value={fields.anfrage_nachname ?? ''}
           onChange={e => setFields(f => ({ ...f, anfrage_nachname: e.target.value }))}
           required
@@ -340,7 +340,7 @@ export function BuchungsanfragenDialog({ open, onClose, onSubmit, defaultValues,
         <Input
           id="anfrage_email"
           type="email"
-          placeholder="z. B. anna@example.com"
+          placeholder=""
           value={fields.anfrage_email ?? ''}
           onChange={e => setFields(f => ({ ...f, anfrage_email: e.target.value }))}
         />
@@ -370,7 +370,7 @@ export function BuchungsanfragenDialog({ open, onClose, onSubmit, defaultValues,
           type="number"
           step="any"
           {...numberInputProps(formEnhancements, 'anfrage_personen')}
-          placeholder="z. B. 3"
+          placeholder=""
           value={fields.anfrage_personen !== undefined ? fields.anfrage_personen : (computedValues['anfrage_personen'] ?? '')}
           onChange={e => setFields(f => ({ ...f, anfrage_personen: clampNumberValue(formEnhancements, 'anfrage_personen', e.target.value) }))}
         />
@@ -384,7 +384,7 @@ export function BuchungsanfragenDialog({ open, onClose, onSubmit, defaultValues,
         <Label htmlFor="anfrage_anreise">{fieldLabel('buchungsanfragen', 'anfrage_anreise')} <span className="text-destructive" aria-hidden="true">*</span></Label>
         <DatePicker
           id="anfrage_anreise"
-          placeholder="Wann möchte der Gast anreisen?"
+          placeholder=""
           mode="date"
           value={fields.anfrage_anreise ?? null}
           onChange={v => setFields(f => ({ ...f, anfrage_anreise: v ?? undefined }))}
@@ -400,7 +400,7 @@ export function BuchungsanfragenDialog({ open, onClose, onSubmit, defaultValues,
         <Label htmlFor="anfrage_abreise">{fieldLabel('buchungsanfragen', 'anfrage_abreise')} <span className="text-destructive" aria-hidden="true">*</span></Label>
         <DatePicker
           id="anfrage_abreise"
-          placeholder="Wann möchte der Gast abreisen?"
+          placeholder=""
           mode="date"
           value={fields.anfrage_abreise ?? null}
           onChange={v => setFields(f => ({ ...f, anfrage_abreise: v ?? undefined }))}
@@ -488,7 +488,7 @@ export function BuchungsanfragenDialog({ open, onClose, onSubmit, defaultValues,
         <Label htmlFor="anfrage_nachricht">{fieldLabel('buchungsanfragen', 'anfrage_nachricht')}</Label>
         <Textarea
           id="anfrage_nachricht"
-          placeholder="Besondere Wünsche, Anliegen, Fragen..."
+          placeholder=""
           value={fields.anfrage_nachricht ?? ''}
           onChange={e => setFields(f => ({ ...f, anfrage_nachricht: e.target.value }))}
           rows={3}

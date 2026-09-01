@@ -44,7 +44,9 @@ export interface PlanStep {
   /** The record this journey is about — reference and facts come from it (default: first step). */
   primary?: boolean;
   /** Escape hatch for anything that is not a plain create. */
-  run?: (ctx: PlanContext) => Promise<JourneyRecord | void>;
+  /** Return the record you touched (a MutationResult from update…Entry works) so the
+   *  success screen gets its reference; returning nothing is fine for pure updates. */
+  run?: (ctx: PlanContext) => Promise<JourneyRecord | { id?: string; record_id?: string; fields?: Record<string, unknown> } | void>;
 }
 
 export type PlanStepStatus = 'idle' | 'running' | 'done' | 'failed';
@@ -92,6 +94,18 @@ async function createFromStep(step: PlanStep, ctx: PlanContext): Promise<Journey
   return ctx.port.create(step.entity, { ...base, ...extra, ...linked });
 }
 
+function normalizeRecord(raw: unknown): JourneyRecord | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const r = raw as { id?: unknown; record_id?: unknown; fields?: unknown; createdAt?: unknown };
+  const id = r.id ?? r.record_id;
+  if (id === undefined || id === null || id === '') return undefined;
+  return {
+    id: String(id),
+    fields: (r.fields && typeof r.fields === 'object' ? r.fields : {}) as Record<string, unknown>,
+    createdAt: typeof r.createdAt === 'string' ? r.createdAt : null,
+  };
+}
+
 export function useJourneySubmit(
   port: JourneyPort,
   plan: PlanStep[],
@@ -132,14 +146,17 @@ export function useJourneySubmit(
           }
         }
         setStepStatus(step.key, 'running');
-        const record = step.run ? await step.run(ctx) : await createFromStep(step, ctx);
+        const record = normalizeRecord(step.run ? await step.run(ctx) : await createFromStep(step, ctx));
         if (record) doneRef.current[step.key] = record;
         completedRef.current.add(step.key);
         setStepStatus(step.key, 'done');
       }
       const primaryStep = steps.find(s => s.primary) ?? steps.find(s => doneRef.current[s.key]);
-      const primary = primaryStep ? doneRef.current[primaryStep.key] : undefined;
-      if (!primary) throw new JourneyPortError('The plan produced no record — at least one step must create one.');
+      // A journey that only UPDATES (return a tool, check a guest out) yields no
+      // new record. It still succeeded — the success screen then shows the facts
+      // without a reference (live: "The plan produced no record" over two green
+      // ticks). run() may return the touched record to get a reference anyway.
+      const primary = (primaryStep ? doneRef.current[primaryStep.key] : undefined) ?? { id: '', fields: {}, createdAt: null };
       const out: JourneyResult = { primary, entity: primaryStep?.entity, records: { ...doneRef.current } };
       if (optionsRef.current.draftKey) clearJourneyDraft(optionsRef.current.draftKey);
       setResult(out);

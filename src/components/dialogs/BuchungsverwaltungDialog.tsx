@@ -375,7 +375,7 @@ export function BuchungsverwaltungDialog({ open, onClose, onSubmit, defaultValue
         <Label htmlFor="gast">{fieldLabel('buchungsverwaltung', 'gast')} <span className="text-destructive" aria-hidden="true">*</span></Label>
         <Combobox
           id="gast"
-          placeholder="Welcher Gast?"
+          placeholder=""
           items={gaesteverwaltungListAll.map(r => ({
             id: r.record_id,
             label: String(r.fields.vorname ?? r.record_id),
@@ -395,7 +395,7 @@ export function BuchungsverwaltungDialog({ open, onClose, onSubmit, defaultValue
         <Label htmlFor="zimmer">{fieldLabel('buchungsverwaltung', 'zimmer')} <span className="text-destructive" aria-hidden="true">*</span></Label>
         <Combobox
           id="zimmer"
-          placeholder="Welches Zimmer?"
+          placeholder=""
           items={zimmerverwaltungListAll.map(r => ({
             id: r.record_id,
             label: String(r.fields.zimmernummer ?? r.record_id),
@@ -415,7 +415,7 @@ export function BuchungsverwaltungDialog({ open, onClose, onSubmit, defaultValue
         <Label htmlFor="anreise">{fieldLabel('buchungsverwaltung', 'anreise')} <span className="text-destructive" aria-hidden="true">*</span></Label>
         <DatePicker
           id="anreise"
-          placeholder="Wann kommt der Gast an?"
+          placeholder=""
           mode="date"
           value={fields.anreise ?? null}
           onChange={v => setFields(f => ({ ...f, anreise: v ?? undefined }))}
@@ -431,7 +431,7 @@ export function BuchungsverwaltungDialog({ open, onClose, onSubmit, defaultValue
         <Label htmlFor="abreise">{fieldLabel('buchungsverwaltung', 'abreise')} <span className="text-destructive" aria-hidden="true">*</span></Label>
         <DatePicker
           id="abreise"
-          placeholder="Wann reist der Gast ab?"
+          placeholder=""
           mode="date"
           value={fields.abreise ?? null}
           onChange={v => setFields(f => ({ ...f, abreise: v ?? undefined }))}
@@ -450,7 +450,7 @@ export function BuchungsverwaltungDialog({ open, onClose, onSubmit, defaultValue
           type="number"
           step="any"
           {...numberInputProps(formEnhancements, 'anzahl_personen')}
-          placeholder="z. B. 2"
+          placeholder=""
           value={fields.anzahl_personen !== undefined ? fields.anzahl_personen : (computedValues['anzahl_personen'] ?? '')}
           onChange={e => setFields(f => ({ ...f, anzahl_personen: clampNumberValue(formEnhancements, 'anzahl_personen', e.target.value) }))}
         />
@@ -565,7 +565,7 @@ export function BuchungsverwaltungDialog({ open, onClose, onSubmit, defaultValue
         <Label htmlFor="buchungsnotizen">{fieldLabel('buchungsverwaltung', 'buchungsnotizen')}</Label>
         <Textarea
           id="buchungsnotizen"
-          placeholder="Spezielle Wünsche, Besonderheiten..."
+          placeholder=""
           value={fields.buchungsnotizen ?? ''}
           onChange={e => setFields(f => ({ ...f, buchungsnotizen: e.target.value }))}
           rows={3}

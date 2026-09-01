@@ -308,7 +308,7 @@ export function ZimmerverwaltungDialog({ open, onClose, onSubmit, defaultValues,
         <Label htmlFor="zimmernummer">{fieldLabel('zimmerverwaltung', 'zimmernummer')} <span className="text-destructive" aria-hidden="true">*</span></Label>
         <Input
           id="zimmernummer"
-          placeholder="z. B. Z-101"
+          placeholder=""
           value={fields.zimmernummer ?? ''}
           onChange={e => setFields(f => ({ ...f, zimmernummer: e.target.value }))}
           required
@@ -323,7 +323,7 @@ export function ZimmerverwaltungDialog({ open, onClose, onSubmit, defaultValues,
         <Label htmlFor="bezeichnung">{fieldLabel('zimmerverwaltung', 'bezeichnung')} <span className="text-destructive" aria-hidden="true">*</span></Label>
         <Input
           id="bezeichnung"
-          placeholder="z. B. Ruheraum Ost"
+          placeholder=""
           value={fields.bezeichnung ?? ''}
           onChange={e => setFields(f => ({ ...f, bezeichnung: e.target.value }))}
           required
@@ -403,7 +403,7 @@ export function ZimmerverwaltungDialog({ open, onClose, onSubmit, defaultValues,
           type="number"
           step="any"
           {...numberInputProps(formEnhancements, 'max_personen')}
-          placeholder="z. B. 2"
+          placeholder=""
           value={fields.max_personen !== undefined ? fields.max_personen : (computedValues['max_personen'] ?? '')}
           onChange={e => setFields(f => ({ ...f, max_personen: clampNumberValue(formEnhancements, 'max_personen', e.target.value) }))}
         />
@@ -420,7 +420,7 @@ export function ZimmerverwaltungDialog({ open, onClose, onSubmit, defaultValues,
           type="number"
           step="any"
           {...numberInputProps(formEnhancements, 'preis_pro_nacht')}
-          placeholder="z. B. 85,00"
+          placeholder=""
           value={fields.preis_pro_nacht !== undefined ? fields.preis_pro_nacht : (computedValues['preis_pro_nacht'] ?? '')}
           onChange={e => setFields(f => ({ ...f, preis_pro_nacht: clampNumberValue(formEnhancements, 'preis_pro_nacht', e.target.value) }))}
         />
@@ -431,7 +431,7 @@ export function ZimmerverwaltungDialog({ open, onClose, onSubmit, defaultValues,
         <Label htmlFor="beschreibung">{fieldLabel('zimmerverwaltung', 'beschreibung')}</Label>
         <Textarea
           id="beschreibung"
-          placeholder="Ausstattung, Besonderheiten, Blick..."
+          placeholder=""
           value={fields.beschreibung ?? ''}
           onChange={e => setFields(f => ({ ...f, beschreibung: e.target.value }))}
           rows={3}

@@ -55,6 +55,11 @@ export interface WizardStep {
   key?: string;
   /** `false` hides the step (branching). Default: enabled. */
   enabledIf?: boolean;
+  /** Visible heading of the step's content (default: `label`). */
+  heading?: string;
+  /** One sentence under the heading: what to do here, in the user's words
+   *  ("An- und Abreise wählen — belegte Nächte sind ausgegraut."). */
+  description?: ReactNode;
 }
 
 export interface WizardIntro {
@@ -93,6 +98,9 @@ export interface WizardContextValue {
    *  ARE the answers, chips above them doubled every fact (live-seen).
    *  Returns the release; use it as an effect: `useEffect(() => suppressChips(), [suppressChips])`. */
   suppressChips(): () => void;
+  /** Hide the shell's step heading while the caller is mounted — for blocks
+   *  that bring their own (SummaryStep "Alles richtig?", SuccessStep). */
+  suppressHeading(): () => void;
 }
 
 const WizardContext = createContext<WizardContextValue | null>(null);
@@ -207,6 +215,11 @@ export function IntentWizardShell({
   const [introOpen, setIntroOpen] = useState(false);
   const [completed, setCompleted] = useState(false);
   const [chipSuppressors, setChipSuppressors] = useState(0);
+  const [headingSuppressors, setHeadingSuppressors] = useState(0);
+  const suppressHeading = useCallback(() => {
+    setHeadingSuppressors(c => c + 1);
+    return () => setHeadingSuppressors(c => Math.max(0, c - 1));
+  }, []);
   const suppressChips = useCallback(() => {
     setChipSuppressors(c => c + 1);
     return () => setChipSuppressors(c => Math.max(0, c - 1));
@@ -396,8 +409,9 @@ export function IntentWizardShell({
       markCompleted,
       completed,
       suppressChips,
+      suppressHeading,
     }),
-    [currentStep, position, total, steps, enabledSteps, nextEnabled, returnTo, goTo, next, prev, markCompleted, completed, suppressChips],
+    [currentStep, position, total, steps, enabledSteps, nextEnabled, returnTo, goTo, next, prev, markCompleted, completed, suppressChips, suppressHeading],
   );
 
   if (loading) {
@@ -672,6 +686,18 @@ export function IntentWizardShell({
             </div>
           ) : (
             <>
+              {/* What am I doing here? The step's name as a real heading — the
+                  indicator only carries it as a caption under a dot, and a card
+                  that opens with bare fields left users guessing (live). Blocks
+                  with their own heading (summary, success) suppress it. */}
+              {headingSuppressors === 0 && (steps[currentStep - 1]?.heading ?? currentLabel) && (
+                <div className="space-y-1" data-journey-step-heading="">
+                  <h2 className="text-lg font-semibold tracking-tight">{steps[currentStep - 1]?.heading ?? currentLabel}</h2>
+                  {steps[currentStep - 1]?.description && (
+                    <p className="text-sm text-muted-foreground max-w-prose">{steps[currentStep - 1]?.description}</p>
+                  )}
+                </div>
+              )}
               {forms && forms.length > 0 && <FieldErrorSummary forms={forms} step={currentStep} />}
               {children}
             </>

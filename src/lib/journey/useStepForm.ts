@@ -22,6 +22,7 @@ import { t, tp } from '@/i18n';
 import { rangeIsFree } from '@/components/blocks/AvailabilityRangePicker';
 import { formatFieldValue, formatRange } from './format';
 import { FIELD_RULES, isEmptyValue, labelOf, optionsOf, type EntityKey, type FieldRule } from './rules';
+import { occupancyRuleOf } from './occupancy';
 
 export type FormValues = Record<string, unknown>;
 
@@ -90,6 +91,8 @@ export interface DateProps {
 }
 
 export interface ChoiceProps {
+  /** Points at the <Field> label — a radiogroup is not labelable by htmlFor. */
+  'aria-labelledby'?: string;
   id: string;
   value: string | null;
   onChange: (key: string | null) => void;
@@ -152,6 +155,11 @@ export interface StepForm {
    *  the first invalid one. Returns true when everything passed. */
   validate(keys?: string[]): boolean;
   stepOf(key: string): number | undefined;
+  /** True when the form ASKS for the field — listed in `fields` or given a
+   *  step. A required field the page never asks for is not "missing": the
+   *  plan supplies it (values/link), an update leaves it as it is, or it is
+   *  the team's later duty. Without `fields` and `steps` every key is bound. */
+  bound(key: string): boolean;
   fieldId(key: string): string;
   /** Formatted rows for a summary — a range shows as ONE row. Empty optional
    *  fields are skipped; empty required ones show as "—" so the gap is visible. */
@@ -231,6 +239,13 @@ export function useStepForm(entity: EntityKey, options: StepFormOptions = {}): S
   const formId = options.id ?? entity;
   const stepsMap = options.steps ?? {};
   const requiredOverride = options.required ?? {};
+  const boundKeys = new Set<string>([...(options.fields ?? []), ...Object.keys(stepsMap)]);
+  const bound = (key: string): boolean => boundKeys.size === 0 || boundKeys.has(key);
+  // The stay's resource (the agent's occupancy rule in src/config/journey.ts)
+  // is mandatory whenever the form carries it — a booking without its room
+  // cannot be checked against occupancy. Pages need not repeat that; an
+  // explicit `required` entry still wins.
+  const occupancyResource = occupancyRuleOf(entity)?.resource;
 
   const [values, setValues] = useState<FormValues>(() => ({ ...(options.initial ?? {}) }));
   const [labels, setLabels] = useState<Record<string, string>>({});
@@ -243,8 +258,9 @@ export function useStepForm(entity: EntityKey, options: StepFormOptions = {}): S
   const fieldId = useCallback((key: string) => `${formId}-${key}`, [formId]);
   const errorId = useCallback((key: string) => `${formId}-${key}-error`, [formId]);
   const isRequired = useCallback(
-    (key: string) => requiredOverride[key] ?? rules[key]?.required ?? false,
-    [requiredOverride, rules],
+    (key: string) =>
+      requiredOverride[key] ?? (key === occupancyResource && keys.includes(key) ? true : rules[key]?.required ?? false),
+    [requiredOverride, rules, occupancyResource, keys],
   );
 
   const rangeEndingAt = (key: string) => Object.values(rangesRef.current).find(r => r.to === key);
@@ -384,6 +400,8 @@ export function useStepForm(entity: EntityKey, options: StepFormOptions = {}): S
 
   const choice = (key: string): ChoiceProps => ({
     id: fieldId(key),
+    // A radiogroup is not labelable by htmlFor — it points at the <Field> label.
+    'aria-labelledby': `${fieldId(key)}-label`,
     value:
       values[key] === undefined || values[key] === null || values[key] === ''
         ? null
@@ -444,10 +462,10 @@ export function useStepForm(entity: EntityKey, options: StepFormOptions = {}): S
     .filter((e): e is { key: string; message: string } => Boolean(e.message))
     .map(e => ({ key: e.key, label: labelOf(entity, e.key), message: e.message, fieldId: fieldId(e.key) }));
 
-  const missing = keys.filter(k => isRequired(k) && isEmptyValue(values[k])).map(k => labelOf(entity, k));
+  const missing = keys.filter(k => bound(k) && isRequired(k) && isEmptyValue(values[k])).map(k => labelOf(entity, k));
 
   const validate = (which?: string[]): boolean => {
-    const target = which ?? keys;
+    const target = which ?? keys.filter(bound);
     setAttempted(prev => {
       const next = { ...prev };
       for (const k of target) next[k] = true;
@@ -476,6 +494,7 @@ export function useStepForm(entity: EntityKey, options: StepFormOptions = {}): S
         const from = values[asFrom.from];
         const to = values[asFrom.to];
         const empty = isEmptyValue(from) && isEmptyValue(to);
+        if (!bound(asFrom.from) && !bound(asFrom.to)) continue;
         if (empty && !isRequired(asFrom.from) && !isRequired(asFrom.to)) continue;
         items.push({
           key: `${asFrom.from}+${asFrom.to}`,
@@ -489,7 +508,7 @@ export function useStepForm(entity: EntityKey, options: StepFormOptions = {}): S
       }
       if (consumed.has(key)) continue;
       const empty = isEmptyValue(values[key]);
-      if (empty && !isRequired(key)) continue;
+      if (!bound(key) || (empty && !isRequired(key))) continue;
       items.push({
         key,
         keys: [key],
@@ -544,6 +563,7 @@ export function useStepForm(entity: EntityKey, options: StepFormOptions = {}): S
     required: isRequired,
     validate,
     stepOf: key => stepsMap[key],
+    bound,
     fieldId,
     summary,
     payload,

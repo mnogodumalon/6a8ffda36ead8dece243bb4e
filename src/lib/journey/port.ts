@@ -19,9 +19,27 @@ export interface JourneyRecord {
   createdAt: string | null;
 }
 
+/** What a door may be asked for beyond "everything". Every field is optional
+ *  and every door ignores what it cannot do — the public door has no `filter`
+ *  and no aggregate (grants allow field/limit/offset only), so `search` runs
+ *  client-side there and `count` answers null. */
+export interface ListOptions {
+  limit?: number;
+  offset?: number;
+  /** vSQL order expressions, e.g. ['r.v_nachname asc']. Internal door only; ignored publicly. */
+  orderby?: string[];
+  /** Field projection. Internal door only; ignored publicly. */
+  fields?: string[];
+  /** Server-side text search over string fields (internal) / client-side over the loaded page (public). */
+  search?: { query: string; fields: string[] };
+  signal?: AbortSignal;
+}
+
 export interface JourneyPort {
   readonly door: 'internal' | 'public';
-  list(entity: EntityKey, opts?: { limit?: number }): Promise<JourneyRecord[]>;
+  list(entity: EntityKey, opts?: ListOptions): Promise<JourneyRecord[]>;
+  /** Record count (optionally filtered by the same search). null = this door cannot count (public grants). */
+  count(entity: EntityKey, opts?: { search?: { query: string; fields: string[] }; signal?: AbortSignal }): Promise<number | null>;
   /** Takes FORM values (record ids, lookup keys, ISO strings). The wire form
    *  (record URLs, sliced dates) is derived here — never assemble it by hand. */
   create(entity: EntityKey, values: Record<string, unknown>): Promise<JourneyRecord>;
@@ -96,6 +114,25 @@ export function toWirePayload(
       default:
         out[key] = raw;
     }
+  }
+  return out;
+}
+
+/**
+ * Field keys a plan step supplies by itself — static `values`, `link` targets —
+ * so a review step never asks the user for them. A computed `values(ctx)` is
+ * probed with an empty context; if it needs done steps and throws, nothing is
+ * assumed. ("Buchung anlegen" set `status` here and the review step still
+ * blocked on it with a link to nowhere — live-seen.)
+ */
+export function planProvidedKeys(step: { values?: unknown; link?: Record<string, string> } | undefined): Set<string> {
+  const out = new Set<string>(Object.keys(step?.link ?? {}));
+  if (!step?.values) return out;
+  try {
+    const v = typeof step.values === 'function' ? (step.values as (ctx: unknown) => unknown)({ done: {} }) : step.values;
+    if (v && typeof v === 'object') for (const k of Object.keys(v as object)) out.add(k);
+  } catch {
+    // depends on done steps — unknown until they ran
   }
   return out;
 }

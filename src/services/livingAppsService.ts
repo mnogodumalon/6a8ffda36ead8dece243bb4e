@@ -75,6 +75,38 @@ async function parseErrorBody(response: Response): Promise<{ message: string; ra
 export interface CallApiOptions {
   /** Skip errorbus dispatch for expected failures (e.g. optional-param 404s). */
   silent?: boolean;
+  /** Abort the request (a keystroke replacing the previous search). */
+  signal?: AbortSignal;
+}
+
+/** Query options of GET /apps/{id}/records — filter/orderby are vSQL (see the journey layer's
+ *  buildSearchFilter; never concatenate user input into them yourself). */
+export interface RecordQuery {
+  filter?: string;
+  orderby?: string[];
+  limit?: number;
+  offset?: number;
+  /** Field projection (`field=` repeated). The record's `fields` then holds ONLY these keys. */
+  fields?: string[];
+  signal?: AbortSignal;
+}
+export function recordQueryString(q: RecordQuery): string {
+  const p = new URLSearchParams();
+  if (q.filter) p.set('filter', q.filter);
+  for (const o of q.orderby ?? []) p.append('orderby', o);
+  for (const f of q.fields ?? []) p.append('field', f);
+  if (q.limit !== undefined) p.set('limit', String(Math.max(1, Math.floor(q.limit))));
+  if (q.offset !== undefined) p.set('offset', String(Math.max(0, Math.floor(q.offset))));
+  const s = p.toString();
+  return s ? `?${s}` : '';
+}
+/** `[[n]]` from aggregate_records?value=count() -> n; `[]` -> 0; anything else -> 0 (never NaN). */
+export function parseAggregateCount(data: unknown): number {
+  if (!Array.isArray(data)) return 0;
+  if (data.length === 0) return 0;
+  const first = data[0];
+  const n = Array.isArray(first) ? Number(first[0]) : Number(first);
+  return Number.isFinite(n) ? n : 0;
 }
 
 /** What the create and update helpers resolve to. Same `record_id`
@@ -97,9 +129,13 @@ async function callApi(method: string, endpoint: string, data?: any, options?: C
       method,
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',  // Nutze Session Cookies für Auth
+      signal: options?.signal,
       body: data ? JSON.stringify(data) : undefined
     });
   } catch (netErr) {
+    // A search the user typed past is cancelled, not broken — it must not
+    // raise an error toast on its way out.
+    if (netErr instanceof Error && netErr.name === 'AbortError') throw netErr;
     const message = netErr instanceof Error ? netErr.message : String(netErr);
     if (!silent) {
       window.dispatchEvent(new CustomEvent('errorbus:emit', { detail: {
@@ -401,6 +437,18 @@ export class LivingAppsService {
     })) as Gaesteverwaltung[];
     return hydrateRecords(records, 'gaesteverwaltung');
   }
+  static async queryGaesteverwaltung(q: RecordQuery = {}): Promise<Gaesteverwaltung[]> {
+    const data = await callApi('GET', `/apps/${APP_IDS.GAESTEVERWALTUNG}/records${recordQueryString(q)}`, undefined, { signal: q.signal });
+    const records = Object.entries(data).map(([id, rec]: [string, any]) => ({
+      record_id: id, ...rec,
+      createdat: rec.created_at ?? '', updatedat: rec.updated_at ?? null,
+    })) as Gaesteverwaltung[];
+    return hydrateRecords(records, 'gaesteverwaltung');
+  }
+  static async countGaesteverwaltung(filter?: string, signal?: AbortSignal): Promise<number> {
+    const data = await callApi('GET', `/apps/${APP_IDS.GAESTEVERWALTUNG}/aggregate_records${recordQueryString({ filter })}${filter ? '&' : '?'}value=count()`, undefined, { signal, silent: true });
+    return parseAggregateCount(data);
+  }
   static async getGaesteverwaltungEntry(id: string): Promise<Gaesteverwaltung | undefined> {
     const data = await callApi('GET', `/apps/${APP_IDS.GAESTEVERWALTUNG}/records/${id}`);
     const record = { record_id: data.id, ...data, createdat: data.created_at ?? '', updatedat: data.updated_at ?? null } as Gaesteverwaltung;
@@ -426,6 +474,18 @@ export class LivingAppsService {
       createdat: rec.created_at ?? '', updatedat: rec.updated_at ?? null,
     })) as Zimmerverwaltung[];
     return hydrateRecords(records, 'zimmerverwaltung');
+  }
+  static async queryZimmerverwaltung(q: RecordQuery = {}): Promise<Zimmerverwaltung[]> {
+    const data = await callApi('GET', `/apps/${APP_IDS.ZIMMERVERWALTUNG}/records${recordQueryString(q)}`, undefined, { signal: q.signal });
+    const records = Object.entries(data).map(([id, rec]: [string, any]) => ({
+      record_id: id, ...rec,
+      createdat: rec.created_at ?? '', updatedat: rec.updated_at ?? null,
+    })) as Zimmerverwaltung[];
+    return hydrateRecords(records, 'zimmerverwaltung');
+  }
+  static async countZimmerverwaltung(filter?: string, signal?: AbortSignal): Promise<number> {
+    const data = await callApi('GET', `/apps/${APP_IDS.ZIMMERVERWALTUNG}/aggregate_records${recordQueryString({ filter })}${filter ? '&' : '?'}value=count()`, undefined, { signal, silent: true });
+    return parseAggregateCount(data);
   }
   static async getZimmerverwaltungEntry(id: string): Promise<Zimmerverwaltung | undefined> {
     const data = await callApi('GET', `/apps/${APP_IDS.ZIMMERVERWALTUNG}/records/${id}`);
@@ -453,6 +513,18 @@ export class LivingAppsService {
     })) as Buchungsverwaltung[];
     return hydrateRecords(records, 'buchungsverwaltung');
   }
+  static async queryBuchungsverwaltung(q: RecordQuery = {}): Promise<Buchungsverwaltung[]> {
+    const data = await callApi('GET', `/apps/${APP_IDS.BUCHUNGSVERWALTUNG}/records${recordQueryString(q)}`, undefined, { signal: q.signal });
+    const records = Object.entries(data).map(([id, rec]: [string, any]) => ({
+      record_id: id, ...rec,
+      createdat: rec.created_at ?? '', updatedat: rec.updated_at ?? null,
+    })) as Buchungsverwaltung[];
+    return hydrateRecords(records, 'buchungsverwaltung');
+  }
+  static async countBuchungsverwaltung(filter?: string, signal?: AbortSignal): Promise<number> {
+    const data = await callApi('GET', `/apps/${APP_IDS.BUCHUNGSVERWALTUNG}/aggregate_records${recordQueryString({ filter })}${filter ? '&' : '?'}value=count()`, undefined, { signal, silent: true });
+    return parseAggregateCount(data);
+  }
   static async getBuchungsverwaltungEntry(id: string): Promise<Buchungsverwaltung | undefined> {
     const data = await callApi('GET', `/apps/${APP_IDS.BUCHUNGSVERWALTUNG}/records/${id}`);
     const record = { record_id: data.id, ...data, createdat: data.created_at ?? '', updatedat: data.updated_at ?? null } as Buchungsverwaltung;
@@ -478,6 +550,18 @@ export class LivingAppsService {
       createdat: rec.created_at ?? '', updatedat: rec.updated_at ?? null,
     })) as Buchungsanfragen[];
     return hydrateRecords(records, 'buchungsanfragen');
+  }
+  static async queryBuchungsanfragen(q: RecordQuery = {}): Promise<Buchungsanfragen[]> {
+    const data = await callApi('GET', `/apps/${APP_IDS.BUCHUNGSANFRAGEN}/records${recordQueryString(q)}`, undefined, { signal: q.signal });
+    const records = Object.entries(data).map(([id, rec]: [string, any]) => ({
+      record_id: id, ...rec,
+      createdat: rec.created_at ?? '', updatedat: rec.updated_at ?? null,
+    })) as Buchungsanfragen[];
+    return hydrateRecords(records, 'buchungsanfragen');
+  }
+  static async countBuchungsanfragen(filter?: string, signal?: AbortSignal): Promise<number> {
+    const data = await callApi('GET', `/apps/${APP_IDS.BUCHUNGSANFRAGEN}/aggregate_records${recordQueryString({ filter })}${filter ? '&' : '?'}value=count()`, undefined, { signal, silent: true });
+    return parseAggregateCount(data);
   }
   static async getBuchungsanfragenEntry(id: string): Promise<Buchungsanfragen | undefined> {
     const data = await callApi('GET', `/apps/${APP_IDS.BUCHUNGSANFRAGEN}/records/${id}`);

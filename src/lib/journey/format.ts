@@ -77,3 +77,10 @@ export function formatRange(fromIso: string | null | undefined, toIso: string | 
   const nights = differenceInCalendarDays(to, from);
   return nights > 0 ? `${span} · ${tp('v_nights', nights, { n: nights })}` : span;
 }
+
+/** Today as `yyyy-MM-dd` in the user's local calendar — the value an `initial`
+ *  date field wants. Never `toISOString().slice(0, 10)`: that is UTC and
+ *  yesterday after 22:00 in Berlin. */
+export function todayIso(): string {
+  return formatDf(new Date(), 'yyyy-MM-dd');
+}

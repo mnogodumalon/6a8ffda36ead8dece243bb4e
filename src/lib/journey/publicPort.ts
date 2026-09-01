@@ -17,6 +17,7 @@ import {
   type PublicPagesConfig,
 } from '@/lib/publicClient';
 import { JourneyPortError, toWirePayload, type JourneyPort, type JourneyRecord } from './port';
+import { matchesSearch } from './search';
 import { ENTITIES, type EntityKey } from './rules';
 
 function appIdOf(entity: EntityKey): string {
@@ -29,12 +30,23 @@ export function createPublicPort(cfg: PublicPagesConfig, page: PublicPageConfig)
   const port: JourneyPort = {
     door: 'public',
     async list(entity, opts) {
-      const map = await listPublicRecords(cfg, page, { appId: appIdOf(entity), limit: opts?.limit ?? 500 });
-      return Object.entries(map).map(([id, r]): JourneyRecord => ({
+      const map = await listPublicRecords(cfg, page, {
+        appId: appIdOf(entity), limit: opts?.limit ?? 500, offset: opts?.offset,
+      });
+      const rows = Object.entries(map).map(([id, r]): JourneyRecord => ({
         id: r.id ?? id,
         fields: (r.fields ?? {}) as Record<string, unknown>,
         createdAt: r.created_at ?? null,
       }));
+      // A grant's allowed query is field/limit/offset — no `filter`. So the
+      // search happens here, over the page the grant handed out.
+      const search = opts?.search;
+      return search ? rows.filter(r => matchesSearch(r.fields, search.query, search.fields)) : rows;
+    },
+    // Grants allow field/limit/offset only — no aggregate, no filter. null
+    // means "this door cannot count", which is not the same as zero.
+    async count() {
+      return null;
     },
     async create(entity, values) {
       const appId = appIdOf(entity);

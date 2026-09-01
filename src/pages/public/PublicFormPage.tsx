@@ -71,6 +71,9 @@ const PENDING_PORT: JourneyPort = {
   list: async () => {
     throw new JourneyPortError('public page config not loaded yet');
   },
+  // A count is a question, not a write: an unloaded door answers "cannot
+  // count" (the public door's permanent answer) rather than throwing.
+  count: async () => null,
   create: async () => {
     throw new JourneyPortError('public page config not loaded yet');
   },
@@ -276,9 +279,14 @@ export default function PublicFormPage() {
   const submit = useJourneySubmit(port, [{ key: 'eintrag', entity, form, primary: true }]);
 
   const pickedResource = range?.resource ? (form.values[range.resource] as string | undefined) : undefined;
+  // Occupancy is a claim about ONE resource. Before the visitor picked it,
+  // the calendar makes no claim: the union of every room's bookings marked
+  // nights as taken that were free in two of three rooms (live-seen).
+  const resourcePending = Boolean(range?.resource) && !pickedResource;
+  const occupancyShown = Boolean(range?.occupancyKnown) && !resourcePending;
   const blocked = useMemo(
-    () => (range && range.occupancyKnown ? occupancyFor(entity, ownRecords, { resource: pickedResource }) : []),
-    [entity, ownRecords, range, pickedResource],
+    () => (range && occupancyShown ? occupancyFor(entity, ownRecords, { resource: pickedResource }) : []),
+    [entity, ownRecords, range, occupancyShown, pickedResource],
   );
   // Per resource option: is it free for the currently picked stay?
   const availabilityHint = (id: string): string | undefined => {
@@ -496,9 +504,12 @@ export default function PublicFormPage() {
                     {fromField ? labelFor(fromField) : range.from} / {toField ? labelFor(toField) : range.to}
                     {required ? ' *' : ''}
                   </Label>
+                  {resourcePending && resField && (
+                    <p className="text-sm text-muted-foreground" role="status">{t('pf_pick_resource_first', { resource: labelFor(resField) })}</p>
+                  )}
                   <div id={form.fieldId(range.from)} tabIndex={-1} className="outline-none">
                     {/* Without a known resource the calendar is a range picker, not an availability claim. */}
-                    <AvailabilityRangePicker {...form.range(range.from, range.to, { blocked })} legend={range.occupancyKnown} />
+                    <AvailabilityRangePicker {...form.range(range.from, range.to, { blocked })} legend={occupancyShown} />
                   </div>
                   <FieldError form={form} fieldKey={range.to} />
                 </div>

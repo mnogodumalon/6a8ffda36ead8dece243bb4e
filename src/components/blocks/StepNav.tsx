@@ -74,6 +74,11 @@ export function StepNav({
           ? t('sn_next_to', { step: wizard.nextLabel })
           : t('sn_next'));
   const working = busy || pending;
+  // On the last enabled step `wizard.next()` goes nowhere — a "Weiter" there
+  // is a button that does nothing (live-seen on a check-out page whose
+  // review was gated behind submit.done). The last step confirms through
+  // SummaryStep; StepNav only offers the way back.
+  const atEnd = wizard !== null && wizard.position >= wizard.total;
 
   return (
     <div className={`flex flex-wrap items-center gap-3 border-t border-border pt-4 mt-6 ${className}`}>
@@ -86,11 +91,13 @@ export function StepNav({
         <span />
       )}
       <div className="flex-1 min-w-0 text-sm text-muted-foreground">{children}</div>
-      <Button type="button" onClick={handleNext} disabled={nextDisabled || working} className="gap-1.5">
-        {working ? <IconLoader2 size={16} className="animate-spin" aria-hidden="true" /> : null}
-        {label}
-        {!working && <IconArrowRight size={16} aria-hidden="true" />}
-      </Button>
+      {!atEnd && (
+        <Button type="button" onClick={handleNext} disabled={nextDisabled || working} className="gap-1.5">
+          {working ? <IconLoader2 size={16} className="animate-spin" aria-hidden="true" /> : null}
+          {label}
+          {!working && <IconArrowRight size={16} aria-hidden="true" />}
+        </Button>
+      )}
     </div>
   );
 }

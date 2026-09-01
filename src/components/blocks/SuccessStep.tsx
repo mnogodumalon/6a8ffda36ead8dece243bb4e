@@ -67,13 +67,18 @@ export function SuccessStep({
     wizard?.markCompleted();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // The result heading ("Buchung angelegt") replaces the shell's step heading.
+  const suppressHeading = wizard?.suppressHeading;
+  useEffect(() => suppressHeading?.(), [suppressHeading]);
 
-  const reference = makeReference(result.entity ?? '', result.primary.id, referencePrefix);
-  const heading = title ?? (result.entity ? t('sx_default_title', { entity: entityLabel(result.entity) }) : t('sx_saved'));
+  // An update-only journey (return a tool, check a guest out) has no new record
+  // and therefore no reference — the screen then shows heading and facts only.
+  const reference = result.primary.id ? makeReference(result.entity ?? '', result.primary.id, referencePrefix) : null;
+  const heading = title ?? (result.entity && result.primary.id ? t('sx_default_title', { entity: entityLabel(result.entity) }) : t('sx_saved'));
   const rows = (facts ?? forms.flatMap(f => f.summary()).filter(r => r.value !== '—')).slice(0, 10);
 
   const copy = async () => {
-    const lines = [heading, `${t('sx_reference')}: ${reference}`, ...rows.map(r => `${r.label}: ${r.value}`)];
+    const lines = [heading, ...(reference ? [`${t('sx_reference')}: ${reference}`] : []), ...rows.map(r => `${r.label}: ${r.value}`)];
     try {
       await navigator.clipboard.writeText(lines.join('\n'));
       setCopied(true);
@@ -89,7 +94,7 @@ export function SuccessStep({
   };
 
   return (
-    <div className="journey-print space-y-6" data-journey-success="" data-reference={reference}>
+    <div className="journey-print space-y-6" data-journey-success="" data-reference={reference ?? undefined}>
       <style>{`@media print { body * { visibility: hidden; } .journey-print, .journey-print * { visibility: visible; } .journey-print { position: absolute; left: 0; top: 0; width: 100%; } .journey-print [data-no-print] { display: none !important; } }`}</style>
 
       <div className="flex items-start gap-4">
@@ -98,9 +103,11 @@ export function SuccessStep({
         </div>
         <div className="min-w-0">
           <h2 className="text-xl font-semibold tracking-tight">{heading}</h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            {t('sx_reference')}: <span className="font-mono font-semibold text-foreground tracking-wide">{reference}</span>
-          </p>
+          {reference && (
+            <p className="text-sm text-muted-foreground mt-1">
+              {t('sx_reference')}: <span className="font-mono font-semibold text-foreground tracking-wide">{reference}</span>
+            </p>
+          )}
         </div>
       </div>
 

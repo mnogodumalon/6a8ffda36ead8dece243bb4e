@@ -2,6 +2,8 @@ import { useEffect, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { IconAlertCircle, IconCheck, IconCircleDashed, IconLoader2, IconX } from '@tabler/icons-react';
 import { t } from '@/i18n';
+import { planProvidedKeys } from '@/lib/journey/port';
+import { mergeSummaryRows } from '@/lib/journey/summary';
 import { entityLabel, isEmptyValue, labelOf } from '@/lib/journey/rules';
 import type { StepForm, SummaryItem } from '@/lib/journey/useStepForm';
 import type { JourneySubmit, PlanStep } from '@/lib/journey/useJourneySubmit';
@@ -58,8 +60,13 @@ export function SummaryStep({
   // The rows below ARE the answers — the shell's chips above would double them.
   const suppressChips = wizard?.suppressChips;
   useEffect(() => suppressChips?.(), [suppressChips]);
+  // "Alles richtig?" is this step's heading — the shell's would double it.
+  const suppressHeading = wizard?.suppressHeading;
+  useEffect(() => suppressHeading?.(), [suppressHeading]);
 
-  const rows: SummaryItem[] = [...forms.flatMap(f => f.summary()), ...items];
+  // Page `items` refine, never double: an item covering a form field's keys
+  // (or its label in the same step) replaces that form row.
+  const rows: SummaryItem[] = mergeSummaryRows(forms.flatMap(f => f.summary()), items);
   const groups = new Map<number | undefined, SummaryItem[]>();
   for (const row of rows) {
     const list = groups.get(row.step) ?? [];
@@ -68,11 +75,17 @@ export function SummaryStep({
   }
   const groupKeys = [...groups.keys()].sort((a, b) => (a ?? Infinity) - (b ?? Infinity));
 
-  const missing = forms.flatMap(f =>
-    f.keys
-      .filter(k => f.required(k) && isEmptyValue(f.values[k]))
-      .map(k => ({ label: labelOf(f.entity, k), fieldId: f.fieldId(k), step: f.stepOf(k) })),
-  );
+  // Missing = required, empty, ASKED FOR by the form (bound) and not supplied
+  // by its plan step (values, link). A required field the flow never asks for
+  // is nobody's input here: "Buchung anlegen" set status via plan values,
+  // "Einchecken" updates a record whose room is already there — both blocked
+  // the confirm with a link to nowhere (live-seen).
+  const missing = forms.flatMap(f => {
+    const provided = planProvidedKeys(submit.plan.find(s => s.form === f));
+    return f.keys
+      .filter(k => f.bound(k) && f.required(k) && isEmptyValue(f.values[k]) && !provided.has(k))
+      .map(k => ({ label: labelOf(f.entity, k), fieldId: f.fieldId(k), step: f.stepOf(k) }));
+  });
 
   const edit = (step: number | undefined, fieldId: string) => {
     if (step === undefined) return;
@@ -90,20 +103,37 @@ export function SummaryStep({
         <h2 className="text-xl font-semibold tracking-tight">{title ?? t('ss_title')}</h2>
       </div>
 
-      {groupKeys.map(step => (
+      {groupKeys.map(step => {
+        const groupRows = groups.get(step) ?? [];
+        // Rows that all derive from the SAME source (a picked record's facts,
+        // `keys: ['_recordId']`) are one choice, not many fields: one "Auswahl
+        // ändern" on the group instead of a per-row "Ändern" that can only lead
+        // back to the picker (live-seen: Anreisedatum → Ändern → record list).
+        const oneSource = groupRows.length > 1 && groupRows.every(r => r.keys.join('|') === groupRows[0].keys.join('|'));
+        const groupEdit = oneSource && canEdit(step) ? groupRows[0] : null;
+        return (
         <section key={step ?? 'none'} className="rounded-2xl border border-border bg-card overflow-hidden">
           {step !== undefined && (
-            <h3 className="px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground bg-muted/40 border-b border-border">
-              {wizard?.steps[step - 1]?.label ?? t('ss_step_of', { n: step })}
+            <h3 className="flex items-center justify-between gap-3 px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground bg-muted/40 border-b border-border">
+              <span>{wizard?.steps[step - 1]?.label ?? t('ss_step_of', { n: step })}</span>
+              {groupEdit && (
+                <button
+                  type="button"
+                  onClick={() => edit(step, groupEdit.fieldId)}
+                  className="normal-case tracking-normal text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded"
+                >
+                  {t('ss_change_selection')}
+                </button>
+              )}
             </h3>
           )}
           <dl className="divide-y divide-border">
-            {(groups.get(step) ?? []).map(row => (
+            {groupRows.map(row => (
               <div key={row.key} className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto] gap-x-4 gap-y-1 px-5 py-3 items-baseline">
                 <dt className="text-sm text-muted-foreground">{row.label}</dt>
                 <dd className="text-sm font-medium break-words col-span-2 sm:col-span-1 order-3 sm:order-none">{row.value}</dd>
                 <div className="justify-self-end">
-                  {canEdit(row.step) && (
+                  {!groupEdit && canEdit(row.step) && (
                     <button
                       type="button"
                       onClick={() => edit(row.step, row.fieldId)}
@@ -118,7 +148,8 @@ export function SummaryStep({
             ))}
           </dl>
         </section>
-      ))}
+        );
+      })}
 
       {children}
 

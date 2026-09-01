@@ -6,7 +6,7 @@ const ENVIRONMENT = "dashboard-6a8ffda36ead8dece243bb4e";
  *  the deployment's `version.json`. Exported so `lib/stale-bundle.ts` can tell a
  *  tab that is merely older than the live deployment apart from one whose asset
  *  is genuinely gone. One source for the fact; do not inject it a second time. */
-export const BUNDLE_VERSION = "0.0.355";
+export const BUNDLE_VERSION = "0.0.365";
 const APPGROUP_ID = "6a8ffda36ead8dece243bb4e";
 
 if (DSN) {

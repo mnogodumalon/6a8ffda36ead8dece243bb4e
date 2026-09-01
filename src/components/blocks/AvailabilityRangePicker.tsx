@@ -72,7 +72,10 @@ interface AvailabilityRangePickerProps {
   months?: number;
   /** Days before today are inert (default true). */
   disablePast?: boolean;
-  legend?: boolean;
+  /** Colour key under the grid (default true). A string keeps the key and
+   *  adds that sentence as a caption — `legend={tx('Belegte Nächte sind
+   *  ausgegraut.')}` is a valid call, not a type error. */
+  legend?: boolean | string;
 }
 
 export function AvailabilityRangePicker({
@@ -254,6 +257,9 @@ export function AvailabilityRangePicker({
             <span className="h-3 w-3 rounded-sm bg-primary" aria-hidden="true" />
             {t('arp_legend_selected')}
           </span>
+          {typeof legend === 'string' && legend.trim() !== '' ? (
+            <span className="basis-full sm:basis-auto sm:ml-auto">{legend}</span>
+          ) : null}
         </div>
       ) : null}
     </div>
